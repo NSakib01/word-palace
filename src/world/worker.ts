@@ -9,7 +9,7 @@ import { ell, sculpt } from './sdf';
 
 export interface AtlasMeta { w: number; h: number; spread: number; languages: [string, string][]; concepts: string[]; words: [number, number, number, number, string, [number, number, string?][]][] }
 export type Mode = 'walk' | 'hop' | 'still' | 'fly' | 'flutter' | 'swim' | 'leap' | 'road'
-  | 'greet' | 'swing' | 'seesaw' | 'climb' | 'slide' | 'toss' | 'catch' | 'chase' | 'dig' | 'kite' | 'kiter' | 'player' | 'football';
+  | 'greet' | 'dance' | 'swing' | 'seesaw' | 'climb' | 'slide' | 'toss' | 'catch' | 'chase' | 'dig' | 'kite' | 'kiter' | 'player' | 'football';
 /** `k` tells apart actors that share a mode: which footballer, which of the two friends. */
 export interface Actor { chunk: string; mode: Mode; x: number; z: number; y?: number; yaw: number; s: number; r: number; speed: number; phase: number; k?: number }
 export interface Solid { x: number; z: number; yaw: number; hw: number; hd: number }
@@ -76,7 +76,7 @@ function build(meta: AtlasMeta): World {
   { const pts: [number, number][] = []; for (let i = 0; i <= 26; i++) { const a = Math.PI * 0.87 + 0.26 + i / 26 * (TAU - 0.52); pts.push([ROSE.x + Math.cos(a) * 9.1, ROSE.z + Math.sin(a) * 9.1]); } b.chunk('fence rose', {}, () => fence(b, P, pts, height, hex('#fffaf0'), 0.7)); }
 
   // ---- people
-  b.chunk('couple', {}, () => on(32.1, -5.5, 0.1, 1.1, () => couple(b, P))); b.chunk('woman', {}, () => on(5.1, 11.6, -0.35, 1.15, () => { person(b, P, 'woman', woman({ armR: [[-0.155, 1.315, 0], [-0.24, 1.12, 0.07], [-0.12, 1.13, 0.26]], gownR: 0.44 }), LOOKS.rosa, 'woman'); b.at(-0.1, 0.78, 0.3, 0, 0.62, () => { rose(b, P, 1, hex('#b3123c'), hex('#ff8ba0')); rose(b, P, 1.05, hex('#c72b57'), hex('#ffb3c1')); }); }));
+  b.chunk('couple', { kind: 'actor' }, () => couple(b, P)); b.chunk('woman', {}, () => on(5.1, 11.6, -0.35, 1.15, () => { person(b, P, 'woman', woman({ armR: [[-0.155, 1.315, 0], [-0.24, 1.12, 0.07], [-0.12, 1.13, 0.26]], gownR: 0.44 }), LOOKS.rosa, 'woman'); b.at(-0.1, 0.78, 0.3, 0, 0.62, () => { rose(b, P, 1, hex('#b3123c'), hex('#ff8ba0')); rose(b, P, 1.05, hex('#c72b57'), hex('#ffb3c1')); }); }));
   b.chunk('family', {}, () => on(-11.2, 6.1, 0.25, 1.1, () => family(b, P)));
   b.chunk('reader', {}, () => on(OAK.x + 3.4, OAK.z + 4.1, 0.55, 1, () => b.at(0, 0, 0.02, 0, 1, () => reader(b, P))));
   solids.push({ x: 5.1, z: 11.6, yaw: 0, hw: 0.4, hd: 0.4 }, { x: 31.9, z: -5.3, yaw: 0, hw: 0.6, hd: 0.5 }, { x: -11.2, z: 6.1, yaw: 0, hw: 1.2, hd: 0.5 }, { x: ROSE.x, z: ROSE.z, yaw: 0, hw: 0.7, hd: 0.7 });
@@ -184,6 +184,9 @@ function build(meta: AtlasMeta): World {
 
   // picnics: a family and some friends by the river, and two people watching the football
   (['family', 'friends', 'pair'] as const).forEach((who, i) => { const p = PICNICS[i]; b.chunk(`picnic ${who}`, {}, () => on(p.x, p.z, p.yaw, 1.08, () => picnic(b, P, who))); solids.push({ x: p.x, z: p.z, yaw: p.yaw, hw: 1.5, hd: 1.2 }); });
+
+  // the couple in the rose garden, dancing very slowly
+  act('couple', 'dance', 32.1, -5.5, { yaw: 0.1, s: 1.1, phase: 0 });
 
   return { data: b.finish(), count: b.n, chunks: b.chunks, yards, ground: groundMesh(beds), actors, solids, lamps, movers: new Float32Array(M), moverRanges, ribbons, ms: performance.now() - t0 };
 }

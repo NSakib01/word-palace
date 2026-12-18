@@ -70,6 +70,9 @@ void main() {
     }
   }
   else if (g == 6 && iPos.x < -.29 && iPos.y > 1.37) { float a = sin(ph) * am, c = cos(a), s = sin(a); vec2 e = vec2(-.345, 1.35), q = p.xy - e; p.xy = e + vec2(c * q.x - s * q.y, s * q.x + c * q.y); n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y); }
+  else if (g == 8) { // two people dancing: feet stay down while hips and heads sway, and the free foot lifts a little
+    float e = clamp((uGait.z - p.y) / uGait.z, 0., 1.), sd = iPos.z > 0. ? 1. : -1., w = sin(ph); p.z += w * am * smoothstep(0., 1.1, p.y) + sin(ph - .5) * am * .5 * smoothstep(1., 1.7, p.y); p.y += max(0., -w * sd) * am * .5 * e * smoothstep(0., .08, abs(iPos.z));
+  }
   p = (uModel * vec4(p, 1.)).xyz; n = normalize(mat3(uModel) * n);
   // ---- wind and breath
   float w0 = cW.x * .32 + cW.z * .27, gust = sin(T * .9 - w0) * .6 + sin(T * 2.1 - w0 * 2.3 + seed * 2.) * .4;

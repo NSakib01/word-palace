@@ -6,9 +6,10 @@ import type { Actor, Mode } from '../world/worker';
 import type { Match } from './football';
 import { M4, trs } from './math';
 
-export const PLAYING = new Set<Mode>(['greet', 'swing', 'seesaw', 'climb', 'slide', 'toss', 'catch', 'chase', 'dig', 'kite', 'kiter', 'player', 'football']);
+export const PLAYING = new Set<Mode>(['greet', 'dance', 'swing', 'seesaw', 'climb', 'slide', 'toss', 'catch', 'chase', 'dig', 'kite', 'kiter', 'player', 'football']);
 type Blob = (x: number, y: number, z: number, r: number) => void;
-const KID_LEG = 0.42, chute = spline(CHUTE), round = spline(ROUND), WALK = 5, CLIMB = 3, SIT = 0.8, RIDE = 1.5, REST = 0.9, LOOP = WALK + CLIMB + SIT + RIDE + REST, THROW = 1.75, AIR = 0.6;
+const KID_LEG = 0.42, chute = spline(CHUTE), round = spline(ROUND), WALK = 5, CLIMB = 3, SIT = 0.8, RIDE = 1.5, REST = 0.9, LOOP = WALK + CLIMB + SIT + RIDE + REST, THROW = 1.75, AIR = 0.6,
+  STEP = TAU / (6 * 60 / 66), TURN = TAU / (24 * 3 * 60 / 66); // the dance keeps the tempo of "Daisy Bell": one sway each bar, one full turn in 24 bars
 const ease = (t: number) => smooth(0, 1, t), hide = (M: M4) => trs(0, -60, 0, 0, 0, 0, 0.01, M);
 /** Where the two friends and their ball are in the rhythm of the game. */
 const toss = (T: number) => { const u = T / THROW, from = Math.floor(u) % 2, f = u % 1; return { from, hold: clamp(f / (1 - AIR)), air: clamp((f - (1 - AIR)) / AIR) }; };
@@ -24,6 +25,10 @@ export class Playing {
       case 'greet': { // a few waves, then a rest
         const y = height(a.x, a.z) + 0.09, k = smooth(0, 0.5, T % 7) * (1 - smooth(3.4, 4.2, T % 7)); g[0] = T * 7.5; g[1] = 0.42 * k; g[2] = 0.86; g[3] = 6;
         put(a.x, y, a.z, a.yaw + Math.sin(T * 0.35) * 0.1, 0, Math.sin(T * 0.7) * 0.008); return blob(a.x, y + 0.05, a.z, 0.5);
+      }
+      case 'dance': { // weight from one foot to the other, turning a little more with every step
+        const w = T * STEP, yaw = a.yaw + T * TURN - 0.8 * TURN / (2 * STEP) * Math.sin(2 * w), q = T * TURN * 0.5, x = a.x + Math.sin(q) * 0.16, z = a.z + Math.sin(q * 2) * 0.1, y = height(x, z); g[0] = w; g[1] = 0.055; g[2] = 0.86; g[3] = 8;
+        put(x, y, z, yaw); return blob(x, y + 0.14, z, 0.8);
       }
       case 'swing': { const q = 0.52 * (0.82 + 0.18 * Math.sin(T * 0.13 + a.phase)) * Math.sin(T * 1.95 + a.phase); put(a.x, a.y!, a.z, a.yaw, q); const d = -Math.sin(q) * 1.6; return blob(a.x + Math.sin(a.yaw) * d, height(a.x, a.z) + 0.1, a.z + Math.cos(a.yaw) * d, 0.42); }
       case 'seesaw': { const q = Math.sin(T * 1.25); put(a.x, a.y!, a.z, a.yaw, 0, 0.215 * q * (1.25 - 0.25 * q * q)); return blob(a.x, a.y! - 0.34, a.z, 0.7); }
