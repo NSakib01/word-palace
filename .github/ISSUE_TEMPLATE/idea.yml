@@ -1,0 +1,17 @@
+name: Idea
+description: Something new for the village
+title: "Idea: "
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: What would you like to see? }
+    validations: { required: true }
+  - type: input
+    id: word
+    attributes: { label: Which word would it be made of? }
+  - type: checkboxes
+    id: build
+    attributes:
+      label: Building it
+      options:
+        - label: I would like to build this myself

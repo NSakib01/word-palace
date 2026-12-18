@@ -58,6 +58,18 @@ void main() {
   if (g == 1 || g == 2) { float e = clamp((uGait.z - p.y) / uGait.z, 0., 1.); bool diag = g == 1 ? iPos.x * iPos.z > 0. : iPos.z > 0.; float a = ph + (diag ? 0. : PI); p.z += sin(a) * am * e; p.y += max(0., cos(a)) * am * .55 * e; if (flex > .03) p.x += sin(T * 7. + iPos.z * 3.) * flex * .22; }
   else if (g == 3) { float a = sin(ph) * am * (iPos.x > 0. ? 1. : -1.) * step(.035, abs(iPos.x)), c = cos(a), s = sin(a); p.xy = vec2(c * p.x - s * p.y, s * p.x + c * p.y); n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y); }
   else if (g == 4) { float sd = iPos.x > 0. ? 1. : -1., e = clamp((uGait.z - p.y) / uGait.z, 0., 1.); p.z += sin(ph) * am * sd * e; p.y += max(0., cos(ph) * sd) * am * .3 * e; float h = step(.2, abs(iPos.x)) * clamp((1.44 - p.y) / .6, 0., 1.); p.z -= sin(ph) * am * .75 * sd * h; }
+  else if (g == 5 || g == 7) { // children and players. 5: running, knees bend and arms swing. 7: both arms turn at the shoulder by ph
+    float H = uGait.z, sd = iPos.x > 0. ? 1. : -1., a = 0., u = 0., kn = 0., at = H; bool kid = H < .6;
+    if (iPos.y < H) { if (g == 5) { a = sin(ph) * am * sd; kn = max(0., cos(ph) * sd) * am * 1.5; } }
+    else if (abs(iPos.x) > (kid ? .122 : .2) && iPos.y < (kid ? 1.1 : 1.75)) { at = kid ? .76 : 1.43; a = g == 5 ? -sin(ph) * am * .9 * sd : ph + am * sd; }
+    if (a != 0. || kn != 0.) {
+      u = at - p.y; float h2 = iPos.y < H ? H * .5 : 99., z0 = p.z, ny = n.y, nz = n.z, c = cos(a), s = sin(a);
+      if (u < h2) { p.y = at - c * u + s * z0; p.z = s * u + c * z0; }
+      else { float b = a - kn; p.y = at - c * h2; p.z = s * h2; c = cos(b); s = sin(b); p.y += -c * (u - h2) + s * z0; p.z += s * (u - h2) + c * z0; }
+      n.y = c * ny + s * nz; n.z = -s * ny + c * nz;
+    }
+  }
+  else if (g == 6 && iPos.x < -.29 && iPos.y > 1.37) { float a = sin(ph) * am, c = cos(a), s = sin(a); vec2 e = vec2(-.345, 1.35), q = p.xy - e; p.xy = e + vec2(c * q.x - s * q.y, s * q.x + c * q.y); n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y); }
   p = (uModel * vec4(p, 1.)).xyz; n = normalize(mat3(uModel) * n);
   // ---- wind and breath
   float w0 = cW.x * .32 + cW.z * .27, gust = sin(T * .9 - w0) * .6 + sin(T * 2.1 - w0 * 2.3 + seed * 2.) * .4;
@@ -156,7 +168,7 @@ in vec3 vP; in vec3 vN; in vec2 vT; flat in int vK; out vec4 o;
 float hash(float x) { return fract(sin(x * 127.1) * 43758.5453); }
 float blot(vec2 p) { return sin(p.x * .21 + sin(p.y * .17) * 1.6) * cos(p.y * .19 + sin(p.x * .13) * 1.4) * .5 + .5; }
 void main() {
-  float T = uCam.w, row = floor(vT.y), fy = fract(vT.y), h = hash(row + float(vK) * 31.); float layer = float(vK * 3) + floor(hash(row * 1.7 + 3.) * 3.);
+  float T = uCam.w, row = floor(vT.y), fy = fract(vT.y), h = hash(row + float(vK) * 31.); float layer = float(vK == 6 ? 0 : vK * 3) + floor(hash(row * 1.7 + 3.) * 3.);
   float flow = vK == 2 ? T * (.022 + .016 * h) * (1. + uW.y) : 0., u = vT.x / uRibInfo.x + h * 7.31 - flow; vec2 q = vec2(vT.x / uRibInfo.x, vT.y), gx = dFdx(q), gy = dFdy(q);
   float wob = vK == 2 ? sin(vT.x * .9 + row + T * 1.3) * .07 : 0.; fy = clamp(1. - fy + wob, 0., 1.);
   float d = (textureGrad(uRib, vec3(u, fy, layer), gx, gy).r - .5) * 12.; vec2 tx = vec2(uRibInfo.y, uRibInfo.z); float tpp = max(length(gx * tx), length(gy * tx)) + 1e-4, far = smoothstep(2.6, 8.5, tpp);
@@ -165,6 +177,8 @@ void main() {
   else if (vK == 1) { bg = vec3(.43, .28, .18); fg = mix(vec3(.84, .66, .45), vec3(.95, .80, .59), r1); }
   else if (vK == 3) { bg = vec3(.46, .33, .30); fg = mix(vec3(.90, .75, .67), vec3(.97, .88, .78), r1); }
   else if (vK == 4) { bg = vec3(.19, .115, .08); fg = vec3(.36, .235, .165); }
+  else if (vK == 5) { bg = vec3(.60, .45, .28); fg = mix(vec3(.95, .80, .55), vec3(.99, .90, .69), r1); }
+  else if (vK == 6) { float s = smoothstep(.46, .54, abs(fract(vP.x / 4.) - .5) * 2.); bg = mix(vec3(.08, .25, .11), vec3(.12, .33, .14), s); fg = mix(vec3(.30, .58, .26), vec3(.46, .74, .36), s); }
   else { bg = vec3(.055, .26, .33); fg = mix(vec3(.30, .66, .72), vec3(.62, .88, .90), r1); }
   vec3 col = mix(bg, fg, a); float sn = uW.z * smoothstep(.55, .95, N.y); if (vK != 2) col = mix(col, mix(vec3(.60, .68, .82), vec3(.94, .97, 1.), a), sn * (vK == 1 ? .6 : .93));
   float cl = .82 + .18 * smoothstep(.2, .6, blot(vP.xz * .22 + T * .05)), sh = shade(vP, N), dif = clamp((dot(N, uSun.xyz) + .25) / 1.25, 0., 1.);

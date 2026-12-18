@@ -35,14 +35,16 @@ export function man(o: { armL?: V3[]; armR?: V3[]; legs?: boolean; headTilt?: V3
   ];
 }
 
-export function child(o: { armL?: V3[]; armR?: V3[]; dress?: boolean } = {}): Prim[] {
+/** `legs` replaces the standing legs: hip, knee, ankle and toe of the left leg (the right one mirrors it). */
+export function child(o: { armL?: V3[]; armR?: V3[]; dress?: boolean; bunches?: boolean; legs?: V3[] } = {}): Prim[] {
   const armL = o.armL ?? [[0.115, 0.76, 0], [0.165, 0.62, 0], [0.16, 0.47, 0.05]], armR = o.armR ?? [[-0.115, 0.76, 0], [-0.165, 0.62, 0], [-0.16, 0.47, 0.05]];
   return [
     ell([0, 0.955, 0.01], [0.098, 0.108, 0.102], 0, 0.03), cone([0, 0.8, 0], [0, 0.87, 0], 0.042, 0.04, 0, 0.04), ell([0, 0.995, -0.018], [0.108, 0.096, 0.112], 1, 0.015),
     ...(o.dress ? [ell([0.1, 0.96, -0.06] as V3, [0.04, 0.06, 0.04], 1, 0.02), ell([-0.1, 0.96, -0.06] as V3, [0.04, 0.06, 0.04], 1, 0.02), gown(0, 0, 0.2, 0.62, (y, a) => 0.1 + 0.13 * Math.pow((0.62 - y) / 0.42, 1.2) * (1 + 0.1 * Math.sin(a * 6)), 2, 0.04)] : [cone([0, 0.55, 0], [0, 0.44, 0], 0.098, 0.102, 2, 0.04)]),
     ell([0, 0.67, 0], [0.108, 0.12, 0.08], 2, 0.05),
     ...[armL, armR].flatMap((a) => [cone(a[0], a[1], 0.038, 0.03, 2, 0.03), cone(a[1], a[2], 0.028, 0.023, 0, 0.012), ell(a[2], [0.028, 0.03, 0.028], 0, 0.015)]),
-    ...[1, -1].flatMap((s) => [cone([s * 0.052, 0.42, 0], [s * 0.058, 0.07, 0], 0.052, 0.034, o.dress ? 0 : 3, 0.015), cone([s * 0.06, 0.036, -0.01], [s * 0.066, 0.032, 0.085], 0.036, 0.029, 1, 0.015)]),
+    ...[1, -1].flatMap((s) => { const L = o.legs?.map(([x, y, z]) => [s * x, y, z] as V3); return L ? [cone(L[0], L[1], 0.054, 0.042, 3, 0.02), cone(L[1], L[2], 0.04, 0.03, 0, 0.012), cone(L[2], L[3], 0.034, 0.029, 1, 0.015)] : [cone([s * 0.052, 0.42, 0], [s * 0.058, 0.07, 0], 0.052, 0.034, o.dress ? 0 : 3, 0.015), cone([s * 0.06, 0.036, -0.01], [s * 0.066, 0.032, 0.085], 0.036, 0.029, 1, 0.015)]; }),
+    ...(o.bunches ? [1, -1].map((s) => ell([s * 0.1, 0.96, -0.06], [0.04, 0.06, 0.04], 1, 0.02)) : []),
   ];
 }
 
@@ -76,6 +78,46 @@ export const LOOKS: Record<string, Look> = {
   kid2: { skin: hex('#d6a189'), hair: hex('#43302c'), top: hex('#b78ad6'), low: hex('#b78ad6') },
   iris: { skin: hex('#976a56'), hair: hex('#241d28'), top: hex('#9a86d8'), low: hex('#b8a6ea') },
 };
+
+// ---- the man, the children and their friends
+const V = (...a: number[]) => a as V3, both = (l: V3[]) => ({ armL: l, armR: l.map(([x, y, z]) => [-x, y, z] as V3) });
+/** Children's poses, all in the standing child's space (hip at 0.42). */
+export const KID = {
+  stand: {},
+  run: both([V(0.115, 0.76, 0), V(0.166, 0.61, -0.04), V(0.15, 0.6, 0.11)]),
+  reach: both([V(0.115, 0.76, 0), V(0.165, 0.63, 0.07), V(0.13, 0.66, 0.22)]),
+  swing: { ...both([V(0.115, 0.76, 0), V(0.185, 0.68, 0.08), V(0.212, 0.82, 0.05)]), legs: [V(0.052, 0.45, 0.02), V(0.06, 0.45, 0.22), V(0.06, 0.27, 0.3), V(0.064, 0.28, 0.385)] },
+  ride: { ...both([V(0.115, 0.76, 0), V(0.155, 0.63, 0.1), V(0.07, 0.6, 0.25)]), legs: [V(0.06, 0.45, 0.02), V(0.125, 0.44, 0.17), V(0.14, 0.24, 0.12), V(0.145, 0.215, 0.2)] },
+  slide: { ...both([V(0.115, 0.76, 0), V(0.205, 0.86, 0.02), V(0.265, 1.03, 0.04)]), legs: [V(0.052, 0.45, 0.02), V(0.06, 0.45, 0.22), V(0.066, 0.43, 0.42), V(0.07, 0.505, 0.45)] },
+  kneel: { ...both([V(0.115, 0.76, 0), V(0.155, 0.62, 0.1), V(0.09, 0.49, 0.25)]), legs: [V(0.055, 0.42, 0), V(0.064, 0.245, 0.07), V(0.066, 0.235, -0.16), V(0.066, 0.235, -0.23)] },
+  kite: { armL: [V(0.115, 0.76, 0), V(0.16, 0.72, 0.12), V(0.04, 0.83, 0.22)], armR: [V(-0.115, 0.76, 0), V(-0.17, 0.79, 0.1), V(-0.05, 0.93, 0.2)] },
+  floor: { armL: [V(0.115, 0.76, 0), V(0.16, 0.62, 0.06), V(0.07, 0.56, 0.22)], armR: [V(-0.115, 0.76, 0), V(-0.18, 0.6, -0.06), V(-0.17, 0.43, -0.13)], legs: [V(0.055, 0.43, 0.02), V(0.15, 0.5, 0.2), V(0.07, 0.43, 0.32), V(0.03, 0.43, 0.38)] },
+};
+const K = (skin: string, hair: string, top: string, low: string): Look => ({ skin: hex(skin), hair: hex(hair), top: hex(top), low: hex(low) });
+export const KIDS: Look[] = [
+  K('#d6a189', '#43302c', '#f0705f', '#5f7fb8'), K('#8f6250', '#241d28', '#ffc94f', '#5a9c8c'), K('#e6b79f', '#a8673a', '#74b7e8', '#8d6fb4'), K('#b98067', '#2f2328', '#f29ac0', '#7f8fd0'),
+  K('#dcae92', '#54382e', '#8fce8a', '#b5795a'), K('#a87058', '#2a2026', '#b79cf0', '#e08a5a'), K('#eec3ab', '#d7a45c', '#ff9e6d', '#5f93a8'), K('#7d5344', '#211a22', '#8fdcd2', '#c86f8a'),
+];
+/** A child made of `name`, posed, with the pose's own drop so that it sits or kneels on the ground. */
+export function kid(b: Builder, P: Pools, name: string, look: Look, pose: keyof typeof KID = 'stand', o: { dress?: boolean; bunches?: boolean } = {}) {
+  const drop = pose === 'kneel' ? -0.205 : pose === 'floor' ? -0.37 : 0; b.at(0, drop, 0, 0, 1, () => {
+    faceAt(b, P[name], 'child', look); sculpt(b, child({ ...KID[pose], ...o }), { h: 0.043, cell: 0.023, pools: Array(4).fill(P[name]), colors: lookColors(look), flex: personFlex, min: [-0.36, -drop, -0.36], max: [0.36, 1.14, 0.56] });
+  });
+}
+
+/** Waving hello: his forearm turns at the elbow (see gait 6 in the shaders). */
+export const waving = () => man({ armR: [[-0.205, 1.43, 0], [-0.345, 1.35, 0.05], [-0.39, 1.62, 0.1]] });
+export const FRIEND: Look = K('#c48e74', '#35242a', '#f4ead6', '#4f6b8c');
+/** A football player, arms bent for running. */
+export const player = (hair: 'short' | 'tail') => [...man({ armL: [[0.205, 1.43, 0], [0.285, 1.2, -0.08], [0.25, 1.2, 0.15]], armR: [[-0.205, 1.43, 0], [-0.285, 1.2, -0.08], [-0.25, 1.2, 0.15]] }), ...(hair === 'tail' ? [ell([0, 1.69, -0.05], [0.112, 0.125, 0.12], 1, 0.02), cone([0, 1.72, -0.15], [0, 1.47, -0.2], 0.05, 0.025, 1, 0.03)] : [])];
+
+/** Grown-ups sitting on the ground, legs to the front or folded under a skirt. */
+export function sitting(b: Builder, P: Pools, name: string, look: Look, kind: 'man' | 'woman', hair: 'long' | 'bun' = 'long') {
+  const him = kind === 'man', drop = him ? -0.75 : -0.8;
+  const body = him ? [...man({ legs: false, armL: [[0.205, 1.43, 0], [0.275, 1.2, 0.13], [0.17, 1.14, 0.35]], armR: [[-0.205, 1.43, 0], [-0.3, 1.17, -0.15], [-0.32, 0.83, -0.25]] }), ...[1, -1].flatMap((s) => [cone([s * 0.09, 0.87, 0.02], [s * 0.15, 1.1, 0.36], 0.092, 0.064, 3, 0.03), cone([s * 0.15, 1.1, 0.36], [s * 0.12, 0.82, 0.64], 0.06, 0.045, 3, 0.02), cone([s * 0.12, 0.81, 0.66], [s * 0.13, 0.8, 0.79], 0.046, 0.036, 1, 0.02)])]
+    : [...woman({ hair, armL: [[0.155, 1.315, 0], [0.23, 1.09, 0.1], [0.08, 1.06, 0.3]], armR: [[-0.155, 1.315, 0], [-0.25, 1.06, -0.08], [-0.27, 0.86, -0.2]] }).filter((_, i) => i !== 6), gown(0, 0, 0.8, 1.04, (y) => 0.105 + 0.1 * (1.04 - y) / 0.24, 3, 0.06), ell([0.03, 0.87, 0.26], [0.34, 0.12, 0.42], 3, 0.1), ell([-0.1, 0.84, 0.1], [0.28, 0.1, 0.3], 3, 0.08)];
+  b.at(0, drop, 0, 0, 1, () => { faceAt(b, P[name], kind, look); sculpt(b, body, { h: 0.047, cell: 0.025, pools: Array(4).fill(P[name]), colors: lookColors(look), flex: (p, m) => (m % 4 === 1 && p[1] < 1.42 ? 0.08 : 0), min: [-0.5, -drop, -0.42], max: [0.5, 1.92, 0.88] }); });
+}
 
 export function person(b: Builder, P: Pools, name: string, prims: Prim[], look: Look, kind: keyof typeof HEAD = 'man', h = 0.047, w = 0.62) {
   faceAt(b, P[name], kind, look);

@@ -21,9 +21,11 @@ button { border: 0; background: none; cursor: pointer; }
 #places button[aria-pressed='true'] { color: var(--rose); }
 #places .walk { margin-left: 4px; border-left: 1px solid var(--line); border-radius: 0 10px 10px 0; }
 #sky-tools { position: fixed; top: max(16px, env(safe-area-inset-top)); right: 16px; width: 268px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; align-items: flex-end; }
-#tools-toggle { min-height: 40px; padding: 0 14px; border-radius: 12px; background: var(--paper); font-size: 14px; transition: background 1.5s; }
+#top { display: flex; gap: 8px; }
+#top button { white-space: nowrap; }
+#tools-toggle, #mute { min-height: 40px; padding: 0 14px; border-radius: 12px; background: var(--paper); font-size: 14px; transition: background 1.5s; }
 #tools { display: none; width: 100%; margin-top: 8px; padding: 6px 14px; border-radius: 14px; background: var(--paper); font-size: 14px; }
-#tools-toggle[aria-expanded='true'] + #tools { display: block; }
+#top:has([aria-expanded='true']) + #tools { display: block; max-height: calc(100dvh - 160px); overflow-y: auto; }
 .row { display: flex; align-items: center; gap: 10px; min-height: 42px; }
 .row > span { flex: 1; }
 .row + .row { border-top: 1px solid var(--line); }
@@ -43,8 +45,13 @@ button { border: 0; background: none; cursor: pointer; }
 #loading { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; font-size: 19px; padding: 24px; transition: opacity 1s; pointer-events: none; }
 #loading.gone { opacity: 0; }
 #stats { position: fixed; left: 24px; top: 84px; font: 12px/1.5 ui-monospace, monospace; padding: 8px 10px; border-radius: 8px; color: #fff; background: rgb(0 0 0 / .6); pointer-events: none; }
-@media (max-width: 720px) { header { left: 16px; } h1 { font-size: 20px; } #count { font-size: 12px; max-width: 46vw; } #places { left: 12px; right: 12px; translate: none; } #caption { font-size: 15px; } #stick { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 136px); } }
+#dot { position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: rgb(255 250 243 / .9); box-shadow: 0 0 0 1.5px rgb(51 48 77 / .45); pointer-events: none; }
+@media (min-width: 721px) and (max-width: 1290px) and (pointer: fine) { #places { flex-wrap: wrap; justify-content: center; width: max-content; } #places .walk { border-left: 0; border-radius: 10px; } #caption { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 104px); } }
+@media (max-width: 720px) { #mute { display: none; } header { left: 16px; } h1 { font-size: 20px; } #count { font-size: 12px; max-width: 46vw; } #places { left: 12px; right: 12px; translate: none; } #caption { font-size: 15px; } #stick { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 136px); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 .credit { margin: 0; padding: 10px 0 2px; font-size: 12px; opacity: .8; }
 .credit a { color: inherit; }
+.credit p { margin-top: 6px; }
+.credit summary { cursor: pointer; padding: 6px 0; }
+details.credit { padding: 0 0 8px; }

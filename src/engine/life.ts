@@ -4,6 +4,8 @@ import { WATER_Y, height, riverZ, roadCurves } from '../world/terrain';
 import type { Actor, Solid, World } from '../world/worker';
 import type { DrawItem } from './renderer';
 import { trs } from './math';
+import { Match } from './football';
+import { PLAYING, Playing } from './play';
 
 interface Being { a: Actor; item: DrawItem; x: number; z: number; yaw: number; tx: number; tz: number; rest: number; v: number; ph: number; w: number; path?: V3[]; len?: number[] }
 export const inside = (s: Solid, x: number, z: number, pad: number) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = x - s.x, dz = z - s.z; return Math.abs(c * dx - n * dz) < s.hw + pad && Math.abs(n * dx + c * dz) < s.hd + pad; };
@@ -12,20 +14,26 @@ export const floor = (x: number, z: number) => Math.max(height(x, z), deck(x, z)
 
 export class Life {
   beings: Being[]; items: DrawItem[]; blobs = new Float32Array(64 * 4); blobCount = 0;
+  private match = new Match(); private playing = new Playing(this.match); private yards: Solid[];
   constructor(world: World, private solids: Solid[]) {
+    this.yards = world.yards;
     const by = new Map(world.chunks.map((c) => [c.name, c]));
     const road: V3[] = []; for (const [i, from, to] of [[0, 0.22, 1], [1, 0, 0.94]]) for (let k = 0; k <= 40; k++) { const p = roadCurves[i](from + (to - from) * k / 40); road.push(p); if (i === 0 && k === 40) for (let j = 1; j < 10; j++) { const a = j / 10 * Math.PI; road.push([Math.sin(a) * 4.6, 0, 8 + Math.cos(a) * 6.9]); } }
     this.beings = world.actors.map((a) => { const chunk = by.get(a.chunk) as Chunk, b: Being = { a, item: { chunk, model: new Float32Array(16), gait: [0, 0, 0, 0] }, x: a.x, z: a.z, yaw: a.yaw, tx: a.x, tz: a.z, rest: Math.random() * 5, v: 0, ph: a.phase, w: a.phase }; if (a.mode === 'road') { b.path = road; b.len = [0]; road.forEach((p, i) => i && b.len!.push(b.len![i - 1] + Math.hypot(p[0] - road[i - 1][0], p[2] - road[i - 1][2]))); } return b; });
+    // an animal whose spot has been taken starts at the nearest free one
+    for (const b of this.beings) if (b.a.mode === 'walk' || b.a.mode === 'hop') for (let k = 0; !this.clear(b.x, b.z) && k < 160; k++) { const r = 0.25 * (1 + Math.floor(k / 16)), q = k / 16 * TAU; if (this.clear(b.a.x + Math.cos(q) * r, b.a.z + Math.sin(q) * r)) { b.x = b.tx = b.a.x + Math.cos(q) * r; b.z = b.tz = b.a.z + Math.sin(q) * r; } }
     this.items = this.beings.map((b) => b.item);
   }
-  private clear(x: number, z: number) { return Math.abs(z - riverZ(x)) > 6 && !this.solids.some((s) => inside(s, x, z, 0.5)); }
+  private clear(x: number, z: number) { return Math.abs(z - riverZ(x)) > 6 && !this.solids.some((s) => inside(s, x, z, 0.5)) && !this.yards.some((s) => inside(s, x, z, 0.3)); }
   private wander(b: Being) { for (let k = 0; k < 12; k++) { const q = Math.random() * TAU, r = Math.sqrt(Math.random()) * b.a.r, x = b.a.x + Math.cos(q) * r, z = b.a.z + Math.sin(q) * r; let ok = true; for (let i = 1; i <= 8 && ok; i++) ok = this.clear(b.x + (x - b.x) * i / 8, b.z + (z - b.z) * i / 8); if (ok) { b.tx = x; b.tz = z; return; } } b.rest = 2; }
 
   update(dt: number, T: number) {
     let n = 0; const blob = (x: number, y: number, z: number, r: number) => { if (n < 64) { this.blobs[n * 4] = x; this.blobs[n * 4 + 1] = y; this.blobs[n * 4 + 2] = z; this.blobs[n * 4 + 3] = r; n++; } };
+    this.match.update(dt, T);
     for (const b of this.beings) {
       const { a, item: { model: M, gait: g } } = b;
-      if (a.mode === 'walk' || a.mode === 'hop') {
+      if (PLAYING.has(a.mode)) { g[0] = g[1] = g[2] = g[3] = 0; this.playing.step(a, T, M, g, blob); }
+      else if (a.mode === 'walk' || a.mode === 'hop') {
         const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz), hop = a.mode === 'hop';
         if (d < 0.25) { b.rest -= dt; if (b.rest < 0) { b.rest = 1.5 + Math.random() * (hop ? 4 : 7); this.wander(b); } }
         const want = d > 0.25 ? a.speed * clamp(d, 0.35, 1) : 0; b.v += (want - b.v) * Math.min(1, dt * 3);

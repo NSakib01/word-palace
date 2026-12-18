@@ -1,5 +1,6 @@
 // The shape of the land, shared by the builder (worker) and the live world (main thread).
 import { V3, clamp, smooth, spline, TAU } from './gen';
+import { PATHS, PITCH, PLAY } from './spots';
 
 export const PALACE: V3 = [0, 0, -50];
 export const SQUARE = { x: 0, z: 8, r: 7.4 };
@@ -27,7 +28,7 @@ export const ROADS: { pts: V3[]; w: number }[] = [
 ];
 export const roadCurves = ROADS.map((r) => spline(r.pts));
 
-export const KIND = { grass: 0, road: 1, water: 2, stone: 3, soil: 4 } as const;
+export const KIND = { grass: 0, road: 1, water: 2, stone: 3, soil: 4, sand: 5, pitch: 6 } as const;
 export const ROWH = 0.62; // metres per line of ground text
 
 /** Everything that lies flat: land, road, river, square, soil. One mesh, one draw call. */
@@ -62,6 +63,15 @@ export function groundMesh(beds: { x: number; z: number; yaw: number; w: number;
     for (let j = 0; j <= 3; j++) for (let i = 0; i <= 3; i++) { const u = (i / 3 - 0.5) * s.w, v = (0.5 - j / 3) * s.d, x = s.x + c * u + n * v, z = s.z - n * u + c * v; vert(x, height(x, z) + 0.08, z, [0, 1, 0], u, j / 3 * Math.round(s.d / ROWH), KIND.soil); }
     for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const a = base + j * 4 + i; I.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
   }
+  // footpaths, the playground's sand and the mown football ground (added last, so everything above keeps its place)
+  for (const p of PATHS) strip(spline(p.pts), p.w, 40, (x, z) => height(x, z) + 0.06, KIND.road, (t) => p.w * (0.93 + 0.07 * Math.sin(t * 23)));
+  const patch = (cx: number, cz: number, half: number, wide: (z: number) => number, k: number, lift: number) => {
+    const base = V.length / 9, M = 26, C = 18;
+    for (let j = 0; j <= M; j++) for (let i = 0; i <= C; i++) { const dz = (j / M * 2 - 1) * half, x = cx + (i / C * 2 - 1) * wide(dz), z = cz + dz; vert(x, height(x, z) + lift, z, nrm(x, z), x, -z / ROWH, k); }
+    for (let j = 0; j < M; j++) for (let i = 0; i < C; i++) { const a = base + j * (C + 1) + i; I.push(a, a + C + 1, a + 1, a + 1, a + C + 1, a + C + 2); }
+  };
+  patch(PLAY.x, PLAY.z, PLAY.r + 0.1, (z) => Math.sqrt(Math.max(0, (PLAY.r + 0.1) ** 2 - z * z)), KIND.sand, 0.07);
+  patch(PITCH.x, PITCH.z, PITCH.hd + 0.5, () => PITCH.hw + 0.9, KIND.pitch, 0.06);
   return { verts: new Float32Array(V), index: new Uint32Array(I) };
 }
 /** Distance to the nearest road centre line minus its half width (negative = on the road). */

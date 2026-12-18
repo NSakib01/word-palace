@@ -2,16 +2,20 @@
 import { Builder, Chunk, MAT, Pool, TAU, V3, hex, mix, rng, smooth } from './gen';
 import { OAK, PALACE, ROSE, SQUARE, groundMesh, height, offRoad, riverZ } from './terrain';
 import { HouseStyle, Pools, bench, bridge, cypress, daisy, fence, fountain, greatRose, house, hut, lamp, leafBall, palace, plot, rainbow, rose, tree, tuft, tulip, vary, word } from './things';
-import { BEASTS, LOOKS, couple, family, man, person, reader, woman } from './beings';
+import { BEASTS, FRIEND, KIDS, LOOKS, Look, couple, family, kid, man, person, player, reader, waving, woman } from './beings';
+import { arch, ball, castle, goal, kite, lines, picnic, seesaw, seesawStand, slide, swingFrame, swingSeat } from './fun';
+import { CASTLE, KITE, MAN, PICNICS, PITCH, PLAY, SEESAW, SLIDE, SWINGS, TOSS, busy } from './spots';
 import { ell, sculpt } from './sdf';
 
 export interface AtlasMeta { w: number; h: number; spread: number; languages: [string, string][]; concepts: string[]; words: [number, number, number, number, string, [number, number, string?][]][] }
-export type Mode = 'walk' | 'hop' | 'still' | 'fly' | 'flutter' | 'swim' | 'leap' | 'road';
-export interface Actor { chunk: string; mode: Mode; x: number; z: number; y?: number; yaw: number; s: number; r: number; speed: number; phase: number }
+export type Mode = 'walk' | 'hop' | 'still' | 'fly' | 'flutter' | 'swim' | 'leap' | 'road'
+  | 'greet' | 'swing' | 'seesaw' | 'climb' | 'slide' | 'toss' | 'catch' | 'chase' | 'dig' | 'kite' | 'kiter' | 'player' | 'football';
+/** `k` tells apart actors that share a mode: which footballer, which of the two friends. */
+export interface Actor { chunk: string; mode: Mode; x: number; z: number; y?: number; yaw: number; s: number; r: number; speed: number; phase: number; k?: number }
 export interface Solid { x: number; z: number; yaw: number; hw: number; hd: number }
 export type MoverRange = { start: number; count: number };
 export interface World {
-  data: ArrayBuffer; count: number; chunks: Chunk[]; ground: { verts: Float32Array; index: Uint32Array };
+  data: ArrayBuffer; count: number; chunks: Chunk[]; yards: Solid[]; ground: { verts: Float32Array; index: Uint32Array };
   actors: Actor[]; solids: Solid[]; lamps: V3[]; movers: Float32Array; moverRanges: Record<string, MoverRange>; ribbons: Record<string, number[]>; ms: number;
 }
 
@@ -95,11 +99,12 @@ function build(meta: AtlasMeta): World {
   b.chunk('tulips square', { lod: 0.3 }, () => { for (let i = 0; i < 150; i++) { const a = i / 150 * TAU, q = 8.3 + (i % 3) * 0.36, x = SQUARE.x + Math.cos(a) * q, z = SQUARE.z + Math.sin(a) * q; if (offRoad(x, z) > 0.25) on(x, z, 0, 1.25, () => tulip(b, P, 1, cols[(i >> 3) % 6])); } });
   for (const s of [-1, 1]) b.chunk('tulips avenue', { lod: 0.3 }, () => { for (let i = 0; i < 90; i++) { const z = -17.5 - i * 0.2, x = s * (2.55 + (i % 3) * 0.33); on(x, z, 0, 1.2, () => tulip(b, P, 1, cols[((i / 12) | 0) % 6])); } });
   b.chunk('sunflowers', { lod: 0.4 }, () => { for (let i = 0; i < 46; i++) { const x = 20.5 + (i % 12) * 0.62 + R() * 0.25, z = 17.6 + ((i / 12) | 0) * 0.75 + R() * 0.2; on(x, z, 0, 1, () => daisy(b, P, 1.35 + R() * 0.5, 2.1, hex('#ffc83d'), hex('#8a5233'), [0, 0.35, 1])); } });
-  const cells = new Map<string, (() => void)[]>(), drop = (x: number, z: number, fn: () => void) => { const k = `${Math.floor(x / 22)},${Math.floor(z / 22)}`; (cells.get(k) ?? cells.set(k, []).get(k)!).push(fn); };
+  // Plants standing where a newer place now is are grown and then taken out, so that every random number after them stays the same.
+  const cells = new Map<string, (() => number)[]>(), drop = (x: number, z: number, fn: () => void) => { const k = `${Math.floor(x / 22)},${Math.floor(z / 22)}`; (cells.get(k) ?? cells.set(k, []).get(k)!).push(() => { const n = b.n; fn(); const grown = b.n - n; if (!busy(x, z)) return 0; b.n = n; return grown; }); };
   const meadow = (x: number, z: number) => offRoad(x, z) > 0.35 && Math.abs(z - riverZ(x)) > 4.4 && Math.hypot(x - ROSE.x, z - ROSE.z) > 9.6 && Math.hypot(x, (z + 50) * 1.1) > 24 && homes.every((h) => Math.hypot(x - h.x, z - h.z) > 3.4) && beds.every((q) => Math.hypot(x - q.x, z - q.z) > 2.9);
   for (let i = 0; i < 2200; i++) { const a = R() * TAU, q = Math.sqrt(R()) * 62, x = Math.cos(a) * q, z = Math.sin(a) * q + 4; if (meadow(x, z)) drop(x, z, () => on(x, z, 0, 1 + R() * 0.7, () => tuft(b, P, 1))); }
   for (let c = 0; c < 46; c++) { const a = R() * TAU, q = 8 + Math.sqrt(R()) * 50, cx = Math.cos(a) * q, cz = Math.sin(a) * q + 4, col = cols[c % 6]; for (let i = 0; i < 11; i++) { const x = cx + (R() - 0.5) * 5, z = cz + (R() - 0.5) * 5; if (meadow(x, z)) drop(x, z, () => on(x, z, 0, 1, () => daisy(b, P, 0.34 + R() * 0.24, 1 + R() * 0.45, col, heart))); } }
-  for (const list of cells.values()) b.chunk('meadow', { lod: 0.2 }, () => list.forEach((f) => f()));
+  for (const list of cells.values()) { let gone = 0; const c = b.chunk('meadow', { lod: 0.2 }, () => list.forEach((f) => { gone += f(); })); for (let i = c.count ? 0 : 1; i < gone; i++) R(); }
   const pen: [number, number][] = [[-31.5, 19], [-19, 19.8], [-18.5, 27.2], [-31, 27.6], [-31.5, 19]]; b.chunk('fence pasture', {}, () => fence(b, P, pen, height, hex('#d9b48c'), 0.95));
 
   // ---- creatures (written once in their own space, then brought to life by the renderer)
@@ -144,8 +149,43 @@ function build(meta: AtlasMeta): World {
   movers('dream', P.dream, 260, () => { const a = R() * TAU, q = 4 + Math.sqrt(R()) * 44, x = Math.cos(a) * q, z = Math.sin(a) * q; return [x, height(x, z) + 0.5 + R() * 3.6, z, 0.11 + R() * 0.07]; });
   movers('wind', P.wind, 34, () => [0, 0, 0, 0.2 + R() * 0.16]); movers('leaf', P.leaf, 60, () => [OAK.x, height(OAK.x, OAK.z), OAK.z, 0.16]);
 
-  const ribbons = Object.fromEntries((['grass', 'road', 'water', 'stone', 'earth'] as const).map((k) => { const out: number[] = []; for (let i = 0; i < 260; i++) out.push(P[k].next()); return [k, out]; }));
-  return { data: b.finish(), count: b.n, chunks: b.chunks, ground: groundMesh(beds), actors, solids, lamps, movers: new Float32Array(M), moverRanges, ribbons, ms: performance.now() - t0 };
+  const ribbons = Object.fromEntries((['grass', 'road', 'water', 'stone', 'earth', 'sand'] as const).map((k) => { const out: number[] = []; for (let i = 0; i < 260; i++) out.push(P[k].next()); return [k, out]; }));
+
+  // ---- newer places. New things belong below this line: everything above is drawn from one random sequence, which must not change.
+  const yards: Solid[] = [{ x: PLAY.x, z: PLAY.z, yaw: 0, hw: PLAY.r + 0.2, hd: PLAY.r + 0.2 }, { x: PITCH.x, z: PITCH.z, yaw: 0, hw: PITCH.hw + 1, hd: PITCH.hd + 0.6 }, ...PICNICS.map((p) => ({ x: p.x, z: p.z, yaw: 0, hw: 1.6, hd: 1.6 }))];
+  const actor = (name: string, fn: () => void) => b.chunk(name, { kind: 'actor' }, fn), at = (x: number, z: number): [number, number] => [PLAY.x + x, PLAY.z + z];
+  // a man waving hello on the square, with his dog
+  actor('man', () => person(b, P, 'man', waving(), FRIEND, 'man', 0.047, 0.5)); act('man', 'greet', MAN.x, MAN.z, { yaw: MAN.yaw, s: 1.12, phase: 0 }); act('dog', 'still', MAN.x - 0.78, MAN.z + 0.2, { yaw: MAN.yaw + 0.3, s: 1.15 }); solids.push({ x: MAN.x - 0.4, z: MAN.z + 0.05, yaw: 0, hw: 0.75, hd: 0.45 });
+
+  // the playground
+  const [gx, gz] = [Math.cos(PLAY.gate), Math.sin(PLAY.gate)], rails = ['#f59aa5', '#f9bf95', '#f8e3a0', '#b4dcae', '#a5d4ea', '#b3bdec', '#cfb5ea'].map(hex);
+  b.chunk('fence playground', {}, () => { const n = 35, gap = 0.21; for (let i = 0; i < n; i++) { const p = [i, i + 1].map((k) => { const a = PLAY.gate + gap + k / n * (TAU - gap * 2); return at(Math.cos(a) * PLAY.r, Math.sin(a) * PLAY.r); }); fence(b, P, p, height, rails[i % 7], 0.56); } });
+  b.chunk('playground', {}, () => on(...at(gx * PLAY.r, gz * PLAY.r), Math.atan2(gx, gz), 1, () => arch(b, P)));
+  b.chunk('swings', {}, () => on(...at(SWINGS.x, SWINGS.z), SWINGS.yaw, 1, () => swingFrame(b, P))); b.chunk('slide', {}, () => on(...at(SLIDE.x, SLIDE.z), SLIDE.yaw, 1, () => slide(b, P)));
+  b.chunk('seesaw stand', {}, () => on(...at(SEESAW.x, SEESAW.z), SEESAW.yaw, 1, () => seesawStand(b, P))); b.chunk('sandcastle', {}, () => on(...at(CASTLE.x, CASTLE.z), 0.4, 1, () => castle(b, P)));
+  for (const s of [0, 1]) {
+    const who = s ? 'friend' : 'child', [px, pz] = turn(...at(SWINGS.x, SWINGS.z), SWINGS.yaw, (s ? 1 : -1) * SWINGS.gap, 0);
+    actor(`swing ${who}`, () => swingSeat(b, P, () => kid(b, P, who, KIDS[s], 'swing', { bunches: !s }), s ? hex('#74c3e6') : hex('#f9c95f'))); act(`swing ${who}`, 'swing', px, pz, { y: height(...at(SWINGS.x, SWINGS.z)) + SWINGS.bar - 0.05, yaw: SWINGS.yaw, phase: s * 1.9 });
+    const look = KIDS[2 + s]; actor(`climb ${who}`, () => kid(b, P, who, look, 'run', { bunches: !!s })); actor(`slide ${who}`, () => kid(b, P, who, look, 'slide', { bunches: !!s }));
+    for (const m of ['climb', 'slide'] as const) act(`${m} ${who}`, m, ...at(SLIDE.x, SLIDE.z), { yaw: SLIDE.yaw, s: 1.12, phase: s * 5.6 });
+    const [tx, tz] = TOSS[s], [ox, oz] = TOSS[1 - s]; actor(`catch ${who}`, () => kid(b, P, who, KIDS[4 + s], 'reach', { dress: !!s })); act(`catch ${who}`, 'catch', ...at(tx, tz), { yaw: Math.atan2(ox - tx, oz - tz), s: 1.16, k: s });
+    actor(`chase ${who}`, () => kid(b, P, who, KIDS[6 + s], 'run', { dress: !s })); act(`chase ${who}`, 'chase', ...at(0, 0), { s: 1.14, k: s });
+    actor(`dig ${who}`, () => kid(b, P, who, KIDS[s ? 2 : 5], 'kneel', { bunches: !s })); { const a = s ? 2.5 : -0.35, x = CASTLE.x + Math.cos(a) * 0.98, z = CASTLE.z + Math.sin(a) * 0.98; act(`dig ${who}`, 'dig', ...at(x, z), { yaw: Math.atan2(CASTLE.x - x, CASTLE.z - z), s: 1.12, phase: s * 2 }); }
+  }
+  actor('seesaw', () => seesaw(b, P, () => kid(b, P, 'child', KIDS[3], 'ride', { bunches: true }), () => kid(b, P, 'friend', KIDS[7], 'ride'))); act('seesaw', 'seesaw', ...at(SEESAW.x, SEESAW.z), { y: height(...at(SEESAW.x, SEESAW.z)) + SEESAW.pivot, yaw: SEESAW.yaw });
+  actor('ball', () => ball(b, P.ball, 0.14, (p) => (Math.floor((Math.atan2(p[2], p[0]) / TAU + 1) * 6) % 2 ? hex('#f2727f') : hex('#ffe08a')))); act('ball', 'toss', ...at(0, 0));
+  actor('kite child', () => kid(b, P, 'child', { ...KIDS[6], top: hex('#6fc0b4') }, 'kite')); act('kite child', 'kiter', KITE.x, KITE.z, { s: 1.16 }); actor('kite', () => kite(b, P, KITE.length)); act('kite', 'kite', KITE.x, KITE.z, {});
+  { const [x, z] = at(SLIDE.x, SLIDE.z - 0.7); solids.push({ x, z, yaw: 0, hw: 0.45, hd: 1.6 }); const [u, v] = at(CASTLE.x, CASTLE.z); solids.push({ x: u, z: v, yaw: 0, hw: 0.6, hd: 0.6 }); solids.push({ x: at(SEESAW.x, 0)[0], z: at(0, SEESAW.z)[1], yaw: SEESAW.yaw, hw: 1.5, hd: 0.3 }); }
+
+  // the football ground: two sides of four friends
+  b.chunk('pitch lines', {}, () => b.at(PITCH.x, 0, PITCH.z, 0, 1, () => lines(b, P, height))); for (const s of [1, -1]) { b.chunk('goal', {}, () => on(PITCH.x + s * PITCH.hw, PITCH.z, -s * Math.PI / 2, 1, () => goal(b, P))); solids.push({ x: PITCH.x + s * (PITCH.hw + 0.5), z: PITCH.z, yaw: 0, hw: 0.5, hd: 1.6 }); }
+  for (let i = 0; i < 8; i++) { const keeper = i % 4 === 3, k = KIDS[(i * 3 + 1) % 8], look: Look = { ...k, top: hex(keeper ? (i > 3 ? '#f6d04f' : '#8fd08a') : i > 3 ? '#4f93dc' : '#f0685f'), low: hex(i > 3 ? '#f7f3ea' : '#4b4f78') }; actor(`player ${i}`, () => person(b, P, 'friend', player(i % 3 === 1 ? 'tail' : 'short'), look, 'man', 0.047, 0.44)); act(`player ${i}`, 'player', PITCH.x, PITCH.z, { s: 0.98 + (i * 3 % 4) * 0.025, k: i }); }
+  actor('football', () => ball(b, P.football, 0.125, (p) => (Math.sin(p[0] * 34) * Math.sin(p[1] * 34) * Math.sin(p[2] * 34 + 0.8) > 0.16 ? hex('#4a4763') : [0.99, 0.98, 0.95]), 0.05)); act('football', 'football', PITCH.x, PITCH.z);
+
+  // picnics: a family and some friends by the river, and two people watching the football
+  (['family', 'friends', 'pair'] as const).forEach((who, i) => { const p = PICNICS[i]; b.chunk(`picnic ${who}`, {}, () => on(p.x, p.z, p.yaw, 1.08, () => picnic(b, P, who))); solids.push({ x: p.x, z: p.z, yaw: p.yaw, hw: 1.5, hd: 1.2 }); });
+
+  return { data: b.finish(), count: b.n, chunks: b.chunks, yards, ground: groundMesh(beds), actors, solids, lamps, movers: new Float32Array(M), moverRanges, ribbons, ms: performance.now() - t0 };
 }
 
 self.onmessage = (e: MessageEvent<AtlasMeta>) => {

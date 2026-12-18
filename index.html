@@ -16,18 +16,27 @@
     <p id="count" hidden></p>
   </header>
   <div id="sky-tools" hidden>
-    <button id="tools-toggle" type="button" aria-expanded="false" aria-controls="tools">Sky and language</button>
+    <div id="top"><button id="mute" type="button">Play music</button><button id="tools-toggle" type="button" aria-expanded="false" aria-controls="tools">Sky and language</button></div>
     <div id="tools">
       <label class="row"><span>Time</span><input id="time" type="range" min="0" max="1" step="0.001" aria-label="Time of day"><output id="clock"></output></label>
       <label class="row"><span>Let time pass</span><input id="flow" type="checkbox" checked></label>
       <label class="row"><span>Weather</span><select id="weather"><option value="auto">Changing</option><option value="clear">Clear</option><option value="rain">Rain</option><option value="snow">Snow</option></select></label>
       <label class="row"><span>Light up a language</span><select id="language"><option value="">None</option></select></label>
+      <label class="row"><span>Music</span><input id="volume" type="range" min="0" max="1" step="0.01" aria-label="Music volume"></label>
       <p class="credit">Translations from <a href="https://en.wiktionary.org/" target="_blank" rel="noopener">Wiktionary</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA</a></p>
+      <details class="credit">
+        <summary>Credits</summary>
+        <p>Made by Nazmus Sakib.</p>
+        <p>Music: “Daisy Bell (Bicycle Built for Two)” by Harry Dacre, 1892, in the public domain. The arrangement was made for this village, and your browser plays it live.</p>
+        <p>It remembers the IBM computer at Bell Labs that sang the same tune around 1961, with its voice by John L. Kelly Jr. and Carol Lochbaum and its music by Max Mathews.</p>
+        <p>Lettering: <a href="https://notofonts.github.io/" target="_blank" rel="noopener">Noto</a> by The Noto Project Authors, <a href="https://openfontlicense.org/" target="_blank" rel="noopener">SIL Open Font License</a>.</p>
+      </details>
     </div>
   </div>
   <p id="caption" role="status" aria-live="polite"></p>
   <nav id="places" aria-label="Places" hidden></nav>
   <div id="stick" hidden><i></i></div>
+  <div id="dot" hidden></div>
   <aside id="card" hidden><canvas id="card-word"></canvas><p id="card-text"></p><p id="card-sub"></p></aside>
   <div id="loading" role="status">Gathering the words…</div>
   <pre id="stats" hidden></pre>

@@ -8,6 +8,7 @@ import { Camera, Pose } from './engine/camera';
 import { Life } from './engine/life';
 import { DrawItem, Renderer } from './engine/renderer';
 import { trs } from './engine/math';
+import { Music } from './engine/music';
 import { PLACES } from './places';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -63,10 +64,25 @@ function run(r: Renderer, meta: AtlasMeta, img: ImageBitmap, world: World) {
   // ---- interface
   const nav = $('places'), caption = $('caption'), stick = $('stick'); let capT = 0; const say = (s: string, ms = 5200) => { clearTimeout(capT); caption.textContent = s; caption.classList.toggle('on', !!s); if (s) capT = window.setTimeout(() => caption.classList.remove('on'), ms); };
   const mark = (id: string) => nav.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id))), count = (c: string) => Object.keys(c ? Object.fromEntries(meta.words.flatMap((w) => w[5].filter((u) => meta.concepts[u[0]] === c).map((u) => [u[1], 1]))) : {}).length;
-  const walk = (on: boolean) => { cam.walk(on); stick.hidden = !(on && touch); mark(on ? 'walk' : ''); wb.textContent = on ? 'Stop walking' : 'Walk'; if (on) say(touch ? 'Use the stick to walk and drag to look around' : 'Walk with W A S D or the arrow keys, drag to look around'); else say(''); };
+  const walk = (on: boolean) => { cam.walk(on); stick.hidden = !(on && touch); mark(on ? 'walk' : ''); wb.textContent = on ? 'Stop walking' : 'Walk'; if (on) say(touch ? 'Use the stick to walk and drag to look around' : 'Walk with W A S D or the arrow keys. Right-click to look around with the mouse', 8000); else say(''); };
+  let refusals = 0; cam.onLock = (on, refused) => { refusals = refused ? refusals + 1 : 0; $('dot').hidden = !on; pointer = null; pinned = 0; show(-1, 0, 0); if (on) say('Move the mouse to look around. Right-click to let it go'); else if (refused) say(refusals < 2 ? 'Right-click once more to hold the mouse' : 'This browser will not hold the mouse, so drag to look around'); else if (cam.walking) say('Drag to look around, or right-click to hold the mouse again'); };
   for (const p of PLACES) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = p.id; b.textContent = p.name; b.onclick = () => { if (cam.walking) walk(false); show(-1, 0, 0); cam.go(p.pose); mark(p.id); say(p.line && `${p.line} in ${count(p.word)} languages`, 7000); }; nav.append(b); }
   const wb = document.createElement('button'); wb.type = 'button'; wb.dataset.id = 'walk'; wb.className = 'walk'; wb.textContent = 'Walk'; wb.onclick = () => walk(!cam.walking); nav.append(wb);
   { const knob = stick.firstElementChild as HTMLElement, set = (e: PointerEvent | null) => { let x = 0, y = 0; if (e) { const b = stick.getBoundingClientRect(); x = (e.clientX - b.left - 56) / 44; y = (e.clientY - b.top - 56) / 44; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } } cam.stick = [x, y]; knob.style.transform = `translate(${x * 34}px, ${y * 34}px)`; }; stick.onpointerdown = (e) => { stick.setPointerCapture(e.pointerId); set(e); }; stick.onpointermove = (e) => { if (stick.hasPointerCapture(e.pointerId)) set(e); }; stick.onpointerup = stick.onpointercancel = () => set(null); }
+  // ---- music: waits for the first click or key, because browsers keep pages silent until then
+  const mute = $<HTMLButtonElement>('mute'), volume = $<HTMLInputElement>('volume'), saved = (() => { try { return JSON.parse(localStorage.getItem('palace-music') ?? ''); } catch { return null; } })() as { on: boolean; volume: number } | null;
+  const tune = { on: saved?.on ?? true, volume: saved?.volume ?? 0.7, ctx: null as AudioContext | null, music: null as Music | null, rest: 0 }; volume.value = String(tune.on ? tune.volume : 0);
+  const tell = () => { mute.textContent = tune.on && tune.ctx?.state === 'running' ? 'Mute music' : 'Play music'; };
+  const play = async () => {
+    clearTimeout(tune.rest); if (!tune.on || document.hidden) { tune.music?.level(0, 0.6); tune.rest = window.setTimeout(() => tune.ctx?.suspend().then(tell), 900); return; }
+    if (!tune.ctx) { try { tune.ctx = new AudioContext({ latencyHint: 'playback' }); } catch { mute.hidden = true; return; } tune.music = new Music(tune.ctx); tune.ctx.onstatechange = tell; setInterval(() => { if (tune.ctx!.state === 'running' && tune.on) { tune.music!.schedule(); tune.music!.night(air.sky.night); } }, 300); }
+    if (tune.ctx.state !== 'running') await tune.ctx.resume(); tune.music!.level(tune.volume ** 1.6, 2.5); tune.music!.schedule(); tell();
+  };
+  const setMusic = (on: boolean, v = tune.volume) => { tune.on = on; tune.volume = v; volume.value = String(on ? v : 0); try { localStorage.setItem('palace-music', JSON.stringify({ on, volume: v })); } catch { /* private window */ } void play(); if (!on) mute.textContent = 'Play music'; };
+  mute.onclick = () => { const on = mute.textContent === 'Play music'; setMusic(on, on ? Math.max(0.15, tune.volume) : tune.volume); }; volume.oninput = () => { const v = +volume.value; setMusic(v > 0, v > 0 ? v : tune.volume); };
+  window.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !(e.target instanceof HTMLSelectElement)) mute.click(); });
+  { const kinds = ['pointerup', 'click', 'keydown'], first = (e: Event) => { if (e.target === mute || (e as KeyboardEvent).key?.toLowerCase() === 'm') return; if (tune.on && tune.ctx?.state !== 'running') void play(); if (!tune.on || tune.ctx?.state === 'running') kinds.forEach((k) => window.removeEventListener(k, first, true)); }; kinds.forEach((k) => window.addEventListener(k, first, true)); }
+
   const toggle = $('tools-toggle'), time = $<HTMLInputElement>('time'), clock = $('clock'), flow = $<HTMLInputElement>('flow'), weather = $<HTMLSelectElement>('weather'), langs = $<HTMLSelectElement>('language');
   toggle.onclick = () => toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true')); time.oninput = () => { air.t = +time.value % 1; air.flowing = flow.checked = false; }; flow.checked = air.flowing; flow.onchange = () => { air.flowing = flow.checked; }; weather.value = air.weather; weather.onchange = () => { air.weather = weather.value as Weather; };
   meta.languages.map(([, n], i) => [n, i] as const).sort((a, b) => a[0].localeCompare(b[0])).forEach(([n, i]) => langs.add(new Option(n, String(i))));
@@ -77,10 +93,10 @@ function run(r: Renderer, meta: AtlasMeta, img: ImageBitmap, world: World) {
   // ---- the loop
   let last = performance.now(), T = 0, gather = calm || query.has('still') ? 99 : 0, shadowAge = 9, frames = 0, acc = 0, slow = 0, quick = 0, dark = '', pickAge = 0, fps = 60; const base = Math.min(devicePixelRatio || 1, small ? 1.75 : 2), statsEl = $('stats'); statsEl.hidden = !query.has('stats');
   const step = (now: number) => {
-    const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; T += dt; gather += dt; pulse[3] += dt; shadowAge += dt; pickAge += dt; air.update(dt); life.update(dt, T); cam.update(dt); lang += ((language >= 0 ? 1 : 0) - lang) * Math.min(1, dt * 4); if (language < 0 && lang < 0.02) lang = 0;
+    const raw = (now - last) / 1000, dt = Math.max(0, Math.min(0.05, raw)); last = now; T += dt; gather += dt; pulse[3] += dt; shadowAge += dt; pickAge += dt; air.update(dt); life.update(dt, T); cam.update(dt); lang += ((language >= 0 ? 1 : 0) - lang) * Math.min(1, dt * 4); if (language < 0 && lang < 0.02) lang = 0;
     r.resize(base); const view = cam.view(), shadow = gather < 16 ? shadowAge > 0.05 : shadowAge > (small ? 0.4 : 0.1); if (shadow) shadowAge = 0;
     if (moved && pointer && pickAge > 0.07 && !cam.flying && performance.now() > pinned) { moved = false; pickAge = 0; const [x, y] = pointer; r.pickAt(...ndc(x, y), life.items, (i) => { if (pointer && i !== hover) show(i, x, y); }, true); }
-    if (touch && !card.hidden && performance.now() > pinned) show(-1, 0, 0);
+    if ((touch || cam.locked) && !card.hidden && performance.now() > pinned) show(-1, 0, 0);
     r.draw({ view, time: T, sky: air.sky, items: life.items, skies: skies(T, view.eye), blobs: life.blobs, blobCount: gather > 9 ? life.blobCount : 0, gather, lang, pulse, hover, lamps: world.lamps, shadow }); r.poll();
     // keep the frame rate: trade resolution first, then distant detail
     frames++; acc += raw; if (raw < 0.2 && T > 3) { if (raw > 0.0215) slow++; else if (raw < 0.0125) quick++; }
@@ -89,8 +105,8 @@ function run(r: Renderer, meta: AtlasMeta, img: ImageBitmap, world: World) {
     requestAnimationFrame(step);
   };
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail('The graphics were reset. Reload the page to come back.'); });
-  document.addEventListener('visibilitychange', () => { last = performance.now(); });
-  if (import.meta.env.DEV) Object.assign(window, { wp: { cam, air, r, world, life, meta, go: (id: string) => { const p = PLACES.find((q) => q.id === id)!; cam.pose = { ...p.pose, t: [...p.pose.t] }; cam.go(p.pose, 0.01); }, gathered: () => { gather = 99; } } });
+  document.addEventListener('visibilitychange', () => { last = performance.now(); if (tune.ctx) void play(); });
+  if (import.meta.env.DEV) Object.assign(window, { wp: { Music, tune, cam, air, r, world, life, meta, go: (id: string) => { const p = PLACES.find((q) => q.id === id)!; cam.pose = { ...p.pose, t: [...p.pose.t] }; cam.go(p.pose, 0.01); }, gathered: () => { gather = 99; } } });
   requestAnimationFrame(step);
 }
 

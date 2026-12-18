@@ -169,3 +169,5 @@ const meta = {
 fs.writeFileSync(path.join(root, 'src/assets/atlas.json'), JSON.stringify(meta));
 if (missing.size) console.warn('No glyph for:', [...missing].join(', '));
 console.log(`${entries.length} unique words, atlas ${ATLAS_W}x${H}, ${(fs.statSync(path.join(root, 'src/assets/atlas.webp')).size / 1024) | 0} KB, ${registered.size} font files used`);
+if (H > 4096) console.warn(`The texture is ${H} px tall. Some older phones stop at 4096, so please mention this in your pull request.`);
+if (entries.length > 4096) throw new Error('The village can hold 4096 different words at most.');

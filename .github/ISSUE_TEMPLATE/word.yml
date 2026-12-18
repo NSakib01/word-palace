@@ -1,0 +1,22 @@
+name: Word correction
+description: A word in the village is wrong, odd, or missing in your language
+title: "Word: "
+body:
+  - type: input
+    id: thing
+    attributes: { label: Which thing is it?, placeholder: "house, rose, swing…" }
+    validations: { required: true }
+  - type: input
+    id: language
+    attributes: { label: Which language? }
+    validations: { required: true }
+  - type: input
+    id: now
+    attributes: { label: What does it say now?, description: Leave this empty if the word is missing. }
+  - type: input
+    id: better
+    attributes: { label: What should it say? }
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes: { label: Anything else we should know?, description: "For example how to read it in Latin letters, or where you found it." }
