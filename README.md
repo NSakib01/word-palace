@@ -56,6 +56,10 @@ Words that are not written in the Latin alphabet can carry a romanisation: `["æ„
 | `src/places.ts` | The places in the menu and their camera positions |
 | `tools/bake/` | Turns `words.json` into the word texture |
 
+## What comes next
+
+See [ROADMAP.md](ROADMAP.md) for progress and the plan. The finished first version is tagged `v1-perfect`.
+
 ## Credits
 
 - Translations come from [Wiktionary](https://en.wiktionary.org/) contributors, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), with corrections made by hand. They have not been checked by native speakers of every language, so corrections to `words.json` are welcome.

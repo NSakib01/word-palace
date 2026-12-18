@@ -18,7 +18,7 @@ const SPREAD = 6;   // texels of distance encoded either side of the outline
 const SS = 4;       // supersampling used while measuring distance
 
 // Architecture is set in capitals so it tiles like brick; living things are lowercase.
-const CAPS = new Set(['home', 'word', 'stone', 'road', 'welcome']);
+const CAPS = new Set(['home', 'word', 'stone', 'road', 'welcome', 'playground']);
 
 const SCRIPTS = [
   [/\p{Script=Armenian}/u, 'noto-serif-armenian'], [/\p{Script=Georgian}/u, 'noto-serif-georgian'],
