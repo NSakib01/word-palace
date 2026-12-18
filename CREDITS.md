@@ -2,6 +2,10 @@
 
 The Word Palace is made by Nazmus Sakib and [everyone who contributes](https://github.com/NSakib01/word-palace/graphs/contributors).
 
+## Core idea
+
+Quite a while ago, I saw an Instagram reel of a rose made out of the word "love", and it inspired me to make this Word Palace. If you created that reel, please [tell me here](https://github.com/NSakib01/word-palace/issues) and I'll add your name to the credits.
+
 ## Words
 
 Translations come from [Wiktionary](https://en.wiktionary.org/) and its contributors, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). They were selected and reformatted, and some were corrected by hand.

@@ -85,6 +85,8 @@ Full credits are in [CREDITS.md](CREDITS.md).
 - **Music:** "Daisy Bell" by Harry Dacre, 1892, in the public domain, in an arrangement made for this village.
 - **Lettering:** the [Noto](https://notofonts.github.io/) fonts, under the SIL Open Font License.
 
+**Core idea:** Quite a while ago, I saw an Instagram reel of a rose made out of the word "love", and it inspired me to make this Word Palace. If you created that reel, please [tell me here](https://github.com/NSakib01/word-palace/issues) and I'll add your name to the credits.
+
 ## License
 
 The code is under the [MIT License](LICENSE). The words, and the texture made from them, are under [CC BY-SA 4.0](src/data/LICENSE.md). The menu font is under the [SIL Open Font License](src/assets/ui-font-license.txt).
