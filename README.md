@@ -2,6 +2,8 @@
 
 ![The village at sunset: a palace with blue domes, small houses, a fountain and flowering trees, all built from words](docs/village.jpg)
 
+**Visit the village: [word-palace.pages.dev](https://word-palace.pages.dev/)**
+
 A living 3D village where everything is made of words, and each thing is made of its own word. Roses are "love", houses are "home", the palace is "word", the river is "water", the couple is "we". Children play with friends made of "friend", and a game of "football" never ends. There are about 104,000 words in 124 languages.
 
 It is a fun project, and you are welcome to add to it. [CONTRIBUTING.md](CONTRIBUTING.md) shows how, starting with correcting a word in your own language.
