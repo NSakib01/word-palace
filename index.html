@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Word Palace</title>
+  <meta name="description" content="A living 3D village where every rose, house, person and star is made of its own word, in 124 languages.">
+  <meta name="theme-color" content="#f1d3bb">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text x='16' y='26' font-size='28' text-anchor='middle' fill='%23c72b57'>愛</text></svg>">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body data-sky="light">
+  <canvas id="world" tabindex="0" aria-label="A 3D village made of words. Drag to look around, scroll to move closer, or use the places menu."></canvas>
+  <header>
+    <h1>Word Palace</h1>
+    <p id="count" hidden></p>
+  </header>
+  <div id="sky-tools" hidden>
+    <button id="tools-toggle" type="button" aria-expanded="false" aria-controls="tools">Sky and language</button>
+    <div id="tools">
+      <label class="row"><span>Time</span><input id="time" type="range" min="0" max="1" step="0.001" aria-label="Time of day"><output id="clock"></output></label>
+      <label class="row"><span>Let time pass</span><input id="flow" type="checkbox" checked></label>
+      <label class="row"><span>Weather</span><select id="weather"><option value="auto">Changing</option><option value="clear">Clear</option><option value="rain">Rain</option><option value="snow">Snow</option></select></label>
+      <label class="row"><span>Light up a language</span><select id="language"><option value="">None</option></select></label>
+      <p class="credit">Translations from <a href="https://en.wiktionary.org/" target="_blank" rel="noopener">Wiktionary</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA</a></p>
+    </div>
+  </div>
+  <p id="caption" role="status" aria-live="polite"></p>
+  <nav id="places" aria-label="Places" hidden></nav>
+  <div id="stick" hidden><i></i></div>
+  <aside id="card" hidden><canvas id="card-word"></canvas><p id="card-text"></p><p id="card-sub"></p></aside>
+  <div id="loading" role="status">Gathering the words…</div>
+  <pre id="stats" hidden></pre>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
