@@ -1,18 +1,37 @@
 # The Word Palace
 
+![The village at sunset: a palace with blue domes, small houses, a fountain and flowering trees, all built from words](docs/village.jpg)
+
 A living 3D village where everything is made of words, and each thing is made of its own word. Roses are "love", houses are "home", the palace is "word", the river is "water", the couple is "we". Children play with friends made of "friend", and a game of "football" never ends. There are about 104,000 words in 124 languages.
 
 It is a fun project, and you are welcome to add to it. [CONTRIBUTING.md](CONTRIBUTING.md) shows how, starting with correcting a word in your own language.
 
 ## Run it
 
-```bash
-npm install
-```
+1. Install [Node.js](https://nodejs.org/), version 20.19 or newer, or 22.12 or newer.
+2. Download the project and go into its folder:
 
-```bash
-npm run dev
-```
+   ```bash
+   git clone https://github.com/NSakib01/word-palace.git
+   ```
+
+   ```bash
+   cd word-palace
+   ```
+
+3. Install what it needs. You only do this once:
+
+   ```bash
+   npm install
+   ```
+
+4. Start the village:
+
+   ```bash
+   npm run dev
+   ```
+
+Open the address it prints, usually http://localhost:5173/. Press Ctrl+C in the terminal to stop it.
 
 `npm run build` writes the finished site to `dist/`. It is plain static files, so any web host can serve it.
 
@@ -45,14 +64,7 @@ npm run bake
 
 Words that are not written in the Latin alphabet can carry a romanisation: `["愛", "ai"]`.
 
-## How it stays fast
-
-- All words, in every script, are shaped once at bake time and stored in a single distance-field texture (1.9 MB). Visitors download no fonts for the village.
-- Each word is one 32-byte instance, and the GPU bends it around the surface it belongs to.
-- The village is generated in a background worker. Anything off screen is skipped, and distant things draw fewer, bolder words.
-- If a device struggles, the page lowers its resolution first and its level of detail second.
-- The music is made by the browser as it plays, so there is no sound file to download.
-- It uses WebGL2 directly, with no runtime libraries.
+## Find your way around the code
 
 | Folder | What is inside |
 | --- | --- |
